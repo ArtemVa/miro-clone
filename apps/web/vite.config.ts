@@ -24,6 +24,15 @@ const parseEnv = (env: Record<string, string>) => {
 export default defineConfig(({ mode }) => {
   const env = parseEnv(loadEnv(mode, import.meta.dirname, ENV_PREFIX));
 
+  // Для локальной разработки без .env можно раскомментировать эти строки,
+  // но тогда валидация envVariablesSchema не сработает.
+  // В CI и продакшене всегда должны быть реальные .env файлы.
+  /*
+  const fallbackApiUrl = 'http://localhost:3000';
+  const apiUrl = env.VITE_APP_API_URL ?? fallbackApiUrl;
+  const proxyTarget = env.VITE_APP_API_PROXY_TARGET ?? fallbackApiUrl;
+  */
+
   return {
     envPrefix: ENV_PREFIX,
     plugins: [react(), tailwindcss()],
@@ -34,8 +43,12 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
+        // Динамический прокси на основе переменных окружения
         [env.VITE_APP_API_URL]: env.VITE_APP_API_PROXY_TARGET,
-        '/ws': { target: env.VITE_APP_API_PROXY_TARGET, ws: true },
+        '/ws': {
+          target: env.VITE_APP_API_PROXY_TARGET,
+          ws: true,
+        },
       },
     },
     test: {
