@@ -15,9 +15,29 @@ model User {
   id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
   name      String   @db.VarChar(100)
   email     String   @unique
+  // Хэш пароля, сам пароль мы не храним. Наружу (в ответы API) это поле не отдаём.
+  passwordHash String @map("password_hash")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  refreshTokens RefreshToken[]
 
   // Для сортировки списка по умолчанию: ORDER BY created_at, id
   @@index([createdAt, id])
   @@map("users")
+}
+
+// Refresh-токены храним хэшем: если база утечёт, по ней нельзя будет войти.
+model RefreshToken {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
 }
