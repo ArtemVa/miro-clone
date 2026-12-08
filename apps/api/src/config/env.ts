@@ -5,6 +5,12 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_ACCESS_TTL: z
+    .string()
+    .regex(/^\d+[mhd]$/)
+    .default('15m'),
+  COOKIE_SECURE: z.enum(['true', 'false']).transform((value) => value === 'true'),
 });
 
 const result = EnvSchema.safeParse(process.env);
