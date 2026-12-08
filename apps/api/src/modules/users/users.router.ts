@@ -1,14 +1,7 @@
-import {
-  CreateUserBodySchema,
-  UserListQuerySchema,
-  type CreateUserBody,
-  type UserListQuery,
-  type User,
-  type UserList,
-} from '@repo/contracts';
+import { UserListQuerySchema, type UserListQuery, type User, type UserList } from '@repo/contracts';
 import { Router, type Request, type Response } from 'express';
 import { HttpError } from '../../common/http-error';
-import { IdParamsSchema, validateBody, validateParams, validateQuery } from '../../common/validate';
+import { IdParamsSchema, validateParams, validateQuery } from '../../common/validate';
 import type { UsersService } from './users.service';
 
 // Response<User> — TypeScript не даст отдать из ручки ничего, кроме того, что описано в контракте.
@@ -31,14 +24,6 @@ export function createUsersRouter(service: UsersService): Router {
     }
     res.json(user);
   });
-
-  router.post(
-    '/',
-    validateBody(CreateUserBodySchema),
-    async (req: Request<Record<string, string>, User, CreateUserBody>, res: Response<User>) => {
-      res.status(201).json(await service.create(req.body));
-    },
-  );
 
   return router;
 }

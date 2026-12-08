@@ -14,45 +14,14 @@ const app = createApp(db);
 beforeEach(() => resetDatabase(db));
 afterAll(() => db.$disconnect());
 
-// Ответы проверяем теми же схемами из contracts, которыми будет пользоваться фронт:
-// если API начнёт отдавать не то, что обещает контракт, тест упадёт.
-describe('POST /api/users', () => {
-  it('creates a user that matches the contract', async () => {
-    const res = await request(app).post('/api/users').send({ name: '  Ivan  ', email: 'ivan@example.com' });
-
-    expect(res.status).toBe(201);
-    const user = UserSchema.parse(res.body);
-    expect(user.name).toBe('Ivan');
-  });
-
-  it('rejects a body that violates the contract', async () => {
-    const res = await request(app).post('/api/users').send({ name: 'I' });
-
-    expect(res.status).toBe(400);
-    const error = ApiErrorSchema.parse(res.body);
-    expect(error.code).toBe('VALIDATION_ERROR');
-    expect(error.issues?.map((issue) => issue.path)).toEqual(['name', 'email']);
-  });
-
-  it('returns CONFLICT for a duplicate email', async () => {
-    const body = { name: 'Ivan', email: 'ivan@example.com' };
-
-    await request(app).post('/api/users').send(body).expect(201);
-    const res = await request(app).post('/api/users').send(body);
-
-    expect(res.status).toBe(409);
-    expect(ApiErrorSchema.parse(res.body).code).toBe('CONFLICT');
-  });
-});
-
 describe('GET /api/users/:id', () => {
   it('returns the user', async () => {
-    const created = await request(app).post('/api/users').send({ name: 'Ivan', email: 'ivan@example.com' });
+    const created = await db.user.create({ data: { name: 'Ivan', email: 'ivan@example.com', passwordHash: '-' } });
 
-    const res = await request(app).get(`/api/users/${created.body.id}`);
+    const res = await request(app).get(`/api/users/${created.id}`);
 
     expect(res.status).toBe(200);
-    expect(UserSchema.parse(res.body)).toEqual(created.body);
+    expect(UserSchema.parse(res.body).email).toEqual(created.email);
   });
 
   it('returns NOT_FOUND for an unknown id', async () => {
@@ -77,9 +46,24 @@ describe('GET /api/users', () => {
   async function seedUsers() {
     await db.user.createMany({
       data: [
-        { name: 'Boris', email: 'boris@example.com', createdAt: new Date('2026-01-01T00:00:00Z') },
-        { name: 'Anna', email: 'anna@example.com', createdAt: new Date('2026-01-02T00:00:00Z') },
-        { name: 'Vera', email: 'vera@example.com', createdAt: new Date('2026-01-03T00:00:00Z') },
+        {
+          name: 'Boris',
+          email: 'boris@example.com',
+          passwordHash: '-',
+          createdAt: new Date('2026-01-01T00:00:00Z'),
+        },
+        {
+          name: 'Anna',
+          email: 'anna@example.com',
+          passwordHash: '-',
+          createdAt: new Date('2026-01-02T00:00:00Z'),
+        },
+        {
+          name: 'Vera',
+          email: 'vera@example.com',
+          passwordHash: '-',
+          createdAt: new Date('2026-01-03T00:00:00Z'),
+        },
       ],
     });
   }

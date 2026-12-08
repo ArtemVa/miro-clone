@@ -1,6 +1,5 @@
-import type { CreateUserBody, UserListQuery } from '@repo/contracts';
+import type { UserListQuery } from '@repo/contracts';
 import type { Db } from '../../common/db';
-import { isUniqueViolation, UniqueViolationError } from '../../common/db-errors';
 import type { Prisma, User } from '../../generated/prisma/client';
 
 // Строка таблицы users. Сервис берёт тип отсюда, а не из клиента Prisma.
@@ -26,19 +25,6 @@ export function createUsersRepository(db: Db) {
 
     findById(id: string): Promise<UserRow | null> {
       return db.user.findUnique({ where: { id } });
-    },
-
-    // Уникальность email держит UNIQUE-ограничение в базе, а не проверка в коде:
-    // проверка в коде пропустила бы два одновременных запроса с одним email.
-    async create(data: CreateUserBody): Promise<UserRow> {
-      try {
-        return await db.user.create({ data });
-      } catch (error) {
-        if (isUniqueViolation(error)) {
-          throw new UniqueViolationError(error);
-        }
-        throw error;
-      }
     },
   };
 }

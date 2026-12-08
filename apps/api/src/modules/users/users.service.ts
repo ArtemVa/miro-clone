@@ -1,6 +1,4 @@
-import type { CreateUserBody, User, UserList, UserListQuery } from '@repo/contracts';
-import { UniqueViolationError } from '../../common/db-errors';
-import { HttpError } from '../../common/http-error';
+import type { User, UserList, UserListQuery } from '@repo/contracts';
 import type { UserRow, UsersRepository } from './users.repository';
 
 // С базой сервис работает только через репозиторий. Наружу отдаёт только типы из contracts.
@@ -14,17 +12,6 @@ export function createUsersService(repository: UsersRepository) {
     async findById(id: string): Promise<User | null> {
       const row = await repository.findById(id);
       return row && toUser(row);
-    },
-
-    async create(body: CreateUserBody): Promise<User> {
-      try {
-        return toUser(await repository.create(body));
-      } catch (error) {
-        if (error instanceof UniqueViolationError) {
-          throw new HttpError(409, 'CONFLICT', 'Email is already taken');
-        }
-        throw error;
-      }
     },
   };
 }
